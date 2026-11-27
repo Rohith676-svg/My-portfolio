@@ -1,4 +1,1024 @@
 document.addEventListener("DOMContentLoaded", () => {
+  const reducedMotionQuery = window.matchMedia(
+    "(prefers-reduced-motion: reduce)",
+  );
+
+  // ===== 1. Three-Act Precision DOM-Milestone Background Choreography =====
+  function initScrollBackgroundChanger() {
+    const root = document.documentElement;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+
+    const skillsEl = document.getElementById("skills");
+    const projectsEl = document.getElementById("projects");
+    const contactEl = document.getElementById("contact");
+
+    const ACT_THEMES = {
+      act1: {
+        id: "act1",
+        theme: "light",
+        bgColor: "#F8FAFC", // Gallery Off-White (Hero + About)
+        textColor: "#0F172A",
+        mutedText: "#475569",
+        accentItalic: "#1D4ED8",
+        cardBg: "#FFFFFF",
+        cardBorder: "#E2E8F0",
+        borderColor: "rgba(15, 23, 42, 0.12)",
+        borderHover: "rgba(15, 23, 42, 0.24)",
+        headerBg: "rgba(248, 250, 252, 0.86)",
+        accent: "#2563EB",
+        btnBg: "#0F172A",
+        btnText: "#F8FAFC",
+        btnHover: "#1E293B",
+        statusDot: "#16A34A",
+        pillBg: "#F1F5FB",
+        pillText: "#1E293B",
+        pillBorder: "#CBD8EE",
+        pillHoverBorder: "#2563EB",
+        subtleSurface: "rgba(15, 23, 42, 0.03)",
+        cardShadow: "0 8px 24px rgba(15, 23, 42, 0.045)",
+      },
+      act2: {
+        id: "act2",
+        theme: "dark",
+        bgColor: "#1E3A8A", // Deep Cobalt Blue (Skills)
+        textColor: "#F8FAFC",
+        mutedText: "#DBEAFE",
+        accentItalic: "#93C5FD",
+        cardBg: "rgba(255, 255, 255, 0.1)",
+        cardBorder: "rgba(255, 255, 255, 0.22)",
+        borderColor: "rgba(248, 250, 252, 0.2)",
+        borderHover: "rgba(255, 255, 255, 0.36)",
+        headerBg: "rgba(30, 58, 138, 0.88)",
+        accent: "#93C5FD",
+        btnBg: "#F8FAFC",
+        btnText: "#1E3A8A",
+        btnHover: "#FFFFFF",
+        statusDot: "#4ADE80",
+        pillBg: "rgba(255, 255, 255, 0.14)",
+        pillText: "#FFFFFF",
+        pillBorder: "rgba(255, 255, 255, 0.24)",
+        pillHoverBorder: "#FFFFFF",
+        subtleSurface: "rgba(255, 255, 255, 0.08)",
+        cardShadow: "0 12px 32px rgba(15, 23, 42, 0.22)",
+      },
+      act3: {
+        id: "act3",
+        theme: "dark",
+        bgColor: "#0F172A", // Deep Midnight Slate (Projects + Education)
+        textColor: "#F8FAFC",
+        mutedText: "#94A3B8",
+        accentItalic: "#93C5FD",
+        cardBg: "#162033",
+        cardBorder: "#26334D",
+        borderColor: "rgba(248, 250, 252, 0.14)",
+        borderHover: "rgba(248, 250, 252, 0.28)",
+        headerBg: "rgba(15, 23, 42, 0.88)",
+        accent: "#60A5FA",
+        btnBg: "#F8FAFC",
+        btnText: "#0F172A",
+        btnHover: "#FFFFFF",
+        statusDot: "#4ADE80",
+        pillBg: "rgba(248, 250, 252, 0.08)",
+        pillText: "#F8FAFC",
+        pillBorder: "rgba(248, 250, 252, 0.16)",
+        pillHoverBorder: "#60A5FA",
+        subtleSurface: "rgba(248, 250, 252, 0.04)",
+        cardShadow: "0 12px 32px rgba(2, 6, 23, 0.35)",
+      },
+      act4: {
+        id: "act4",
+        theme: "light",
+        bgColor: "#F8FAFC", // Return to Gallery Off-White (Contact)
+        textColor: "#0F172A",
+        mutedText: "#475569",
+        accentItalic: "#1D4ED8",
+        cardBg: "#FFFFFF",
+        cardBorder: "#E2E8F0",
+        borderColor: "rgba(15, 23, 42, 0.12)",
+        borderHover: "rgba(15, 23, 42, 0.24)",
+        headerBg: "rgba(248, 250, 252, 0.86)",
+        accent: "#2563EB",
+        btnBg: "#0F172A",
+        btnText: "#F8FAFC",
+        btnHover: "#1E293B",
+        statusDot: "#16A34A",
+        pillBg: "#F1F5FB",
+        pillText: "#1E293B",
+        pillBorder: "#CBD8EE",
+        pillHoverBorder: "#2563EB",
+        subtleSurface: "rgba(15, 23, 42, 0.03)",
+        cardShadow: "0 8px 24px rgba(15, 23, 42, 0.045)",
+      },
+    };
+
+    let boundaries = {
+      skillsTop: 0,
+      projectsTop: 0,
+      contactTop: 0,
+    };
+
+    function computeBoundaries() {
+      const getDocTop = (el) =>
+        el ? el.getBoundingClientRect().top + window.scrollY : Infinity;
+
+      boundaries = {
+        skillsTop: getDocTop(skillsEl),
+        projectsTop: getDocTop(projectsEl),
+        contactTop: getDocTop(contactEl),
+      };
+    }
+
+    let activeActId = "";
+
+    function applyAct(actKey) {
+      const targetKey = reducedMotionQuery.matches ? "act1" : actKey;
+      const cfg = ACT_THEMES[targetKey] || ACT_THEMES.act1;
+      if (activeActId === cfg.id) return;
+      activeActId = cfg.id;
+
+      root.setAttribute("data-theme", cfg.theme);
+      root.setAttribute("data-act", cfg.id);
+      root.style.setProperty("--bg-color", cfg.bgColor);
+      root.style.setProperty("--text-color", cfg.textColor);
+      root.style.setProperty("--muted-text", cfg.mutedText);
+      root.style.setProperty("--accent-italic", cfg.accentItalic);
+      root.style.setProperty("--card-bg", cfg.cardBg);
+      root.style.setProperty("--card-border", cfg.cardBorder);
+      root.style.setProperty("--border-color", cfg.borderColor);
+      root.style.setProperty("--border-hover", cfg.borderHover);
+      root.style.setProperty("--header-bg", cfg.headerBg);
+      root.style.setProperty("--accent", cfg.accent);
+      root.style.setProperty("--btn-primary-bg", cfg.btnBg);
+      root.style.setProperty("--btn-primary-text", cfg.btnText);
+      root.style.setProperty("--btn-primary-hover", cfg.btnHover);
+      root.style.setProperty("--status-dot", cfg.statusDot);
+      root.style.setProperty("--pill-bg", cfg.pillBg);
+      root.style.setProperty("--pill-text", cfg.pillText);
+      root.style.setProperty("--pill-border", cfg.pillBorder);
+      root.style.setProperty("--pill-hover-border", cfg.pillHoverBorder);
+      root.style.setProperty("--subtle-surface", cfg.subtleSurface);
+      root.style.setProperty("--card-shadow", cfg.cardShadow);
+
+      if (themeMeta) {
+        themeMeta.setAttribute("content", cfg.bgColor);
+      }
+    }
+
+    function evaluateAct() {
+      if (reducedMotionQuery.matches) {
+        applyAct("act1");
+        return;
+      }
+
+      const scrollY = window.scrollY;
+      const vh = window.innerHeight;
+      const docH = document.documentElement.scrollHeight;
+      const trigger45 = scrollY + vh * 0.45;
+      const trigger55 = scrollY + vh * 0.55;
+
+      if (trigger55 >= boundaries.contactTop || scrollY + vh >= docH - 24) {
+        applyAct("act4");
+      } else if (trigger45 >= boundaries.projectsTop) {
+        applyAct("act3");
+      } else if (trigger45 >= boundaries.skillsTop) {
+        applyAct("act2");
+      } else {
+        applyAct("act1");
+      }
+    }
+
+    let rafPending = false;
+    function scheduleEvaluate() {
+      if (rafPending) return;
+      rafPending = true;
+      window.requestAnimationFrame(() => {
+        rafPending = false;
+        evaluateAct();
+      });
+    }
+
+    computeBoundaries();
+    evaluateAct();
+
+    window.addEventListener("scroll", scheduleEvaluate, { passive: true });
+    window.addEventListener(
+      "resize",
+      () => {
+        computeBoundaries();
+        scheduleEvaluate();
+      },
+      { passive: true },
+    );
+
+    const layoutObserver = new ResizeObserver(() => {
+      computeBoundaries();
+      evaluateAct();
+    });
+    layoutObserver.observe(document.body);
+
+    reducedMotionQuery.addEventListener("change", () => {
+      activeActId = "";
+      evaluateAct();
+    });
+
+    return { sync: evaluateAct };
+  }
+
+  // ===== 2. Weightless Inertial Smooth Scroll (Lenis + rAF Fallback) =====
+  function initSmoothScroll(onScrollSync) {
+    const root = document.documentElement;
+    let lenisInstance = null;
+    let lenisRafId = null;
+
+    // Fallback rAF inertial state
+    let fallbackRafId = null;
+    let anchorRafId = null;
+    let currentY = window.scrollY;
+    let targetY = window.scrollY;
+    let lastTickTime = 0;
+    let isProgrammaticScroll = false;
+
+    function getMaxScroll() {
+      return Math.max(
+        0,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+    }
+
+    function stopFallbackLoops() {
+      if (fallbackRafId !== null) {
+        window.cancelAnimationFrame(fallbackRafId);
+        fallbackRafId = null;
+      }
+      if (anchorRafId !== null) {
+        window.cancelAnimationFrame(anchorRafId);
+        anchorRafId = null;
+      }
+      root.classList.remove("inertial-scroll-active");
+    }
+
+    function destroyLenis() {
+      if (lenisRafId !== null) {
+        window.cancelAnimationFrame(lenisRafId);
+        lenisRafId = null;
+      }
+      if (lenisInstance) {
+        lenisInstance.destroy();
+        lenisInstance = null;
+      }
+      root.classList.remove("lenis", "lenis-smooth");
+    }
+
+    function fallbackStep(now) {
+      if (reducedMotionQuery.matches) {
+        stopFallbackLoops();
+        return;
+      }
+
+      const dt = lastTickTime ? Math.min(0.05, (now - lastTickTime) / 1000) : 0.016;
+      lastTickTime = now;
+
+      const alpha = 1 - Math.exp(-dt * 7.5);
+      currentY += (targetY - currentY) * alpha;
+
+      if (Math.abs(targetY - currentY) < 0.4) {
+        currentY = targetY;
+        fallbackRafId = null;
+      } else {
+        fallbackRafId = window.requestAnimationFrame(fallbackStep);
+      }
+
+      isProgrammaticScroll = true;
+      window.scrollTo(0, currentY);
+      isProgrammaticScroll = false;
+
+      if (onScrollSync) onScrollSync();
+    }
+
+    function handleFallbackWheel(e) {
+      if (reducedMotionQuery.matches || lenisInstance) return;
+      if (e.ctrlKey || e.metaKey) return;
+      if (e.target && e.target.closest("#aiPanel, .ai-messages")) return;
+
+      e.preventDefault();
+
+      if (anchorRafId !== null) {
+        window.cancelAnimationFrame(anchorRafId);
+        anchorRafId = null;
+      }
+
+      let delta = e.deltaY;
+      if (e.deltaMode === 1) delta *= 32;
+      else if (e.deltaMode === 2) delta *= window.innerHeight;
+
+      if (fallbackRafId === null) {
+        currentY = window.scrollY;
+        targetY = currentY;
+        lastTickTime = performance.now();
+      }
+
+      targetY = Math.max(0, Math.min(getMaxScroll(), targetY + delta * 0.95));
+
+      if (fallbackRafId === null) {
+        fallbackRafId = window.requestAnimationFrame(fallbackStep);
+      }
+    }
+
+    function handleNativeScrollSync() {
+      if (isProgrammaticScroll || lenisInstance) return;
+      if (fallbackRafId === null && anchorRafId === null) {
+        currentY = window.scrollY;
+        targetY = currentY;
+      }
+    }
+
+    window.addEventListener("wheel", handleFallbackWheel, { passive: false });
+    window.addEventListener("scroll", handleNativeScrollSync, { passive: true });
+    window.addEventListener(
+      "touchstart",
+      () => {
+        stopFallbackLoops();
+        if (!reducedMotionQuery.matches && !lenisInstance) {
+          root.classList.add("inertial-scroll-active");
+        }
+        currentY = window.scrollY;
+        targetY = currentY;
+      },
+      { passive: true },
+    );
+
+    function startSmoothEngine() {
+      destroyLenis();
+      stopFallbackLoops();
+
+      if (reducedMotionQuery.matches) {
+        return;
+      }
+
+      if (typeof window.Lenis === "function") {
+        lenisInstance = new window.Lenis({
+          duration: 1.1,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          wheelMultiplier: 0.95,
+          touchMultiplier: 1.4,
+          prevent: (node) => Boolean(node.closest("#aiPanel, .ai-messages")),
+        });
+
+        lenisInstance.on("scroll", () => {
+          if (onScrollSync) onScrollSync();
+        });
+
+        function raf(time) {
+          if (!lenisInstance) return;
+          lenisInstance.raf(time);
+          lenisRafId = window.requestAnimationFrame(raf);
+        }
+        lenisRafId = window.requestAnimationFrame(raf);
+      } else {
+        root.classList.add("inertial-scroll-active");
+      }
+    }
+
+    startSmoothEngine();
+
+    reducedMotionQuery.addEventListener("change", () => {
+      startSmoothEngine();
+    });
+
+    function easeOutExpo(t) {
+      return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
+      anchor.addEventListener("click", (e) => {
+        const targetId = anchor.getAttribute("href");
+        if (!targetId || targetId === "#") return;
+
+        const targetEl = document.querySelector(targetId);
+        if (!targetEl) return;
+
+        e.preventDefault();
+        const headerOffset = targetId === "#hero" ? 0 : 72;
+        const destinationY = Math.max(
+          0,
+          targetEl.getBoundingClientRect().top + window.scrollY - headerOffset,
+        );
+
+        if (reducedMotionQuery.matches) {
+          window.scrollTo({ top: destinationY, behavior: "auto" });
+          if (onScrollSync) onScrollSync();
+          return;
+        }
+
+        if (lenisInstance) {
+          lenisInstance.scrollTo(targetEl, {
+            offset: -headerOffset,
+            duration: 1.1,
+          });
+          return;
+        }
+
+        stopFallbackLoops();
+        root.classList.add("inertial-scroll-active");
+
+        const startY = window.scrollY;
+        const distance = destinationY - startY;
+        if (Math.abs(distance) < 2) return;
+
+        const duration = 1050;
+        const startTime = performance.now();
+
+        function animateAnchor(now) {
+          if (reducedMotionQuery.matches) {
+            stopFallbackLoops();
+            return;
+          }
+          const progress = Math.min(1, (now - startTime) / duration);
+          const nextY = startY + distance * easeOutExpo(progress);
+          currentY = nextY;
+          targetY = nextY;
+
+          isProgrammaticScroll = true;
+          window.scrollTo(0, nextY);
+          isProgrammaticScroll = false;
+
+          if (onScrollSync) onScrollSync();
+
+          if (progress < 1) {
+            anchorRafId = window.requestAnimationFrame(animateAnchor);
+          } else {
+            anchorRafId = null;
+            currentY = destinationY;
+            targetY = destinationY;
+          }
+        }
+
+        anchorRafId = window.requestAnimationFrame(animateAnchor);
+      });
+    });
+  }
+
+  // ===== 3. One-Click Email Copy Action =====
+  function initEmailCopy() {
+    const copyBtn = document.getElementById("copyEmailBtn");
+    const statusEl = document.getElementById("copyEmailStatus");
+    if (!copyBtn) return;
+
+    const labelEl = copyBtn.querySelector(".footer-email-label");
+    let resetTimer = null;
+
+    async function copyText(value) {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(value);
+        return;
+      }
+      const temp = document.createElement("textarea");
+      temp.value = value;
+      temp.setAttribute("readonly", "");
+      temp.style.position = "fixed";
+      temp.style.opacity = "0";
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand("copy");
+      document.body.removeChild(temp);
+    }
+
+    copyBtn.addEventListener("click", async () => {
+      const email = copyBtn.getAttribute("data-email") || "";
+      if (!email) return;
+
+      try {
+        await copyText(email);
+        copyBtn.classList.add("copied");
+        if (labelEl) labelEl.textContent = "Copied ✓";
+        if (statusEl) statusEl.textContent = `Copied ${email} to clipboard`;
+      } catch {
+        if (labelEl) labelEl.textContent = email;
+        if (statusEl) statusEl.textContent = `Email address: ${email}`;
+      }
+
+      if (resetTimer) window.clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        copyBtn.classList.remove("copied");
+        if (labelEl) labelEl.textContent = "Copy Email";
+        if (statusEl) statusEl.textContent = "";
+      }, 2200);
+    });
+  }
+
+  // ===== 4. Interactive Halftone Wordmark Footer =====
+  function initHalftoneFooter() {
+    const footerEl = document.getElementById("footer");
+    const stageEl = document.getElementById("halftoneStage");
+    const canvas = document.getElementById("halftoneCanvas");
+    if (!footerEl || !stageEl || !canvas) return;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const HALFTONE_FOOTER_CONFIG = {
+      wordmark: "J. ROHITH", // Configurable: "J. ROHITH" or "JOSEPH ROHITH"
+      fontFamily: '"Syne", "Inter", sans-serif',
+      fontWeight: 800,
+      letterSpacingEm: -0.03,
+      dotSpacingDesktop: 6.5,
+      dotSpacingMobile: 9.5,
+      baseDotRadius: 2.2,
+      interactionRadiusDesktop: 120,
+      interactionRadiusMobile: 72,
+      springStiffness: 0.08,
+      damping: 0.82,
+      repulsionStrengthDesktop: 18,
+      repulsionStrengthMobile: 3.5,
+      maxDisplacementMobile: 4.5,
+      inkRgb: { r: 242, g: 240, b: 234 }, // #F2F0EA warm off-white on #171A21
+      accentRgb: { r: 96, g: 165, b: 250 }, // #60A5FA subtle cobalt hover tint
+    };
+
+    const coarsePointerQuery = window.matchMedia("(pointer: coarse)");
+    const offscreen = document.createElement("canvas");
+    const offCtx = offscreen.getContext("2d", { willReadFrequently: true });
+    if (!offCtx) return;
+
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+    let particles = [];
+    let rafId = null;
+    let isFooterVisible = false;
+    let isPointerActive = false;
+    let isSmallScreen = window.innerWidth <= 640;
+    let pointerResetTimer = null;
+    const pointer = { x: -9999, y: -9999 };
+
+    function measureTextWithTracking(targetCtx, text, fontSize) {
+      const tracking = fontSize * HALFTONE_FOOTER_CONFIG.letterSpacingEm;
+      if ("letterSpacing" in targetCtx) {
+        targetCtx.letterSpacing = `${tracking}px`;
+        return targetCtx.measureText(text);
+      }
+      let totalWidth = 0;
+      for (let i = 0; i < text.length; i++) {
+        totalWidth += targetCtx.measureText(text[i]).width;
+        if (i < text.length - 1) totalWidth += tracking;
+      }
+      return { width: totalWidth, actualBoundingBoxAscent: fontSize * 0.72, actualBoundingBoxDescent: fontSize * 0.05 };
+    }
+
+    function drawTextWithTracking(targetCtx, text, centerX, baselineY, fontSize) {
+      const tracking = fontSize * HALFTONE_FOOTER_CONFIG.letterSpacingEm;
+      if ("letterSpacing" in targetCtx) {
+        targetCtx.letterSpacing = `${tracking}px`;
+        targetCtx.textAlign = "center";
+        targetCtx.textBaseline = "alphabetic";
+        targetCtx.fillText(text, centerX, baselineY);
+        return;
+      }
+      const measured = measureTextWithTracking(targetCtx, text, fontSize);
+      let cursorX = centerX - measured.width * 0.5;
+      targetCtx.textAlign = "left";
+      targetCtx.textBaseline = "alphabetic";
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        targetCtx.fillText(ch, cursorX, baselineY);
+        cursorX += targetCtx.measureText(ch).width + tracking;
+      }
+    }
+
+    function buildParticles() {
+      const rect = stageEl.getBoundingClientRect();
+      width = Math.max(1, Math.floor(rect.width));
+      height = Math.max(1, Math.floor(rect.height));
+      if (width <= 1 || height <= 1) return;
+
+      isSmallScreen = window.innerWidth <= 640;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+
+      offscreen.width = width;
+      offscreen.height = height;
+      offCtx.clearRect(0, 0, width, height);
+
+      const text = HALFTONE_FOOTER_CONFIG.wordmark;
+      const horizontalPadding = Math.max(16, width * 0.03);
+      const targetTextWidth = width - horizontalPadding * 2;
+      const topHeadroom = Math.max(16, Math.round(height * 0.14));
+      const bottomMargin = HALFTONE_FOOTER_CONFIG.baseDotRadius + 1;
+      const maxTextHeight = Math.max(40, height - topHeadroom - bottomMargin);
+
+      // Fit font size dynamically to container width and available vertical space
+      let fontSize = Math.min(width * 0.24, maxTextHeight * 1.32);
+      offCtx.font = `${HALFTONE_FOOTER_CONFIG.fontWeight} ${fontSize}px ${HALFTONE_FOOTER_CONFIG.fontFamily}`;
+      let metrics = measureTextWithTracking(offCtx, text, fontSize);
+
+      if (metrics.width > targetTextWidth && metrics.width > 0) {
+        fontSize = fontSize * (targetTextWidth / metrics.width);
+      }
+      offCtx.font = `${HALFTONE_FOOTER_CONFIG.fontWeight} ${fontSize}px ${HALFTONE_FOOTER_CONFIG.fontFamily}`;
+      metrics = measureTextWithTracking(offCtx, text, fontSize);
+
+      const ascent = metrics.actualBoundingBoxAscent || fontSize * 0.72;
+      if (ascent > maxTextHeight && ascent > 0) {
+        fontSize = fontSize * (maxTextHeight / ascent);
+        offCtx.font = `${HALFTONE_FOOTER_CONFIG.fontWeight} ${fontSize}px ${HALFTONE_FOOTER_CONFIG.fontFamily}`;
+        metrics = measureTextWithTracking(offCtx, text, fontSize);
+      }
+
+      const descent = metrics.actualBoundingBoxDescent || 0;
+      const baselineY = height - bottomMargin - descent;
+
+      offCtx.fillStyle = "#000000";
+      drawTextWithTracking(offCtx, text, width * 0.5, baselineY, fontSize);
+
+      const imageData = offCtx.getImageData(0, 0, width, height).data;
+      const dotSpacing = isSmallScreen
+        ? HALFTONE_FOOTER_CONFIG.dotSpacingMobile
+        : HALFTONE_FOOTER_CONFIG.dotSpacingDesktop;
+
+      const nextParticles = [];
+      for (let y = dotSpacing * 0.5; y < height; y += dotSpacing) {
+        const py = Math.round(y);
+        if (py < 0 || py >= height) continue;
+
+        for (let x = dotSpacing * 0.5; x < width; x += dotSpacing) {
+          const px = Math.round(x);
+          if (px < 0 || px >= width) continue;
+
+          const alpha = imageData[(py * width + px) * 4 + 3];
+          if (alpha > 64) {
+            const weight = Math.min(1, alpha / 255);
+            nextParticles.push({
+              originX: x,
+              originY: y,
+              x,
+              y,
+              vx: 0,
+              vy: 0,
+              radius: HALFTONE_FOOTER_CONFIG.baseDotRadius * (0.7 + 0.3 * weight),
+            });
+          }
+        }
+      }
+
+      particles = nextParticles;
+      drawFrame(true);
+    }
+
+    function drawFrame(forceStatic) {
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+
+      const {
+        springStiffness,
+        damping,
+        inkRgb,
+        accentRgb,
+      } = HALFTONE_FOOTER_CONFIG;
+      const lowMotionPointer = isSmallScreen || coarsePointerQuery.matches;
+      const interactionRadius = lowMotionPointer
+        ? HALFTONE_FOOTER_CONFIG.interactionRadiusMobile
+        : HALFTONE_FOOTER_CONFIG.interactionRadiusDesktop;
+      const repulsionStrength = lowMotionPointer
+        ? HALFTONE_FOOTER_CONFIG.repulsionStrengthMobile
+        : HALFTONE_FOOTER_CONFIG.repulsionStrengthDesktop;
+      const radiusSq = interactionRadius * interactionRadius;
+      const reduced = reducedMotionQuery.matches || forceStatic;
+      let needsAnotherFrame = false;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        let tintFactor = 0;
+
+        if (!reduced) {
+          if (isPointerActive) {
+            const dx = p.x - pointer.x;
+            const dy = p.y - pointer.y;
+            const distSq = dx * dx + dy * dy;
+
+            if (distSq < radiusSq && distSq > 0.0001) {
+              const dist = Math.sqrt(distSq);
+              const influence = 1 - dist / interactionRadius;
+              const push = influence * influence * repulsionStrength;
+              p.vx += (dx / dist) * push * 0.35;
+              p.vy += (dy / dist) * push * 0.35;
+              tintFactor = influence;
+            }
+          }
+
+          p.vx += (p.originX - p.x) * springStiffness;
+          p.vy += (p.originY - p.y) * springStiffness;
+          p.vx *= damping;
+          p.vy *= damping;
+          p.x += p.vx;
+          p.y += p.vy;
+
+          if (lowMotionPointer) {
+            const maxDisplacement =
+              HALFTONE_FOOTER_CONFIG.maxDisplacementMobile;
+            const displacementX = p.x - p.originX;
+            const displacementY = p.y - p.originY;
+
+            if (Math.abs(displacementX) > maxDisplacement) {
+              p.x = p.originX + Math.sign(displacementX) * maxDisplacement;
+              p.vx = 0;
+            }
+            if (Math.abs(displacementY) > maxDisplacement) {
+              p.y = p.originY + Math.sign(displacementY) * maxDisplacement;
+              p.vy = 0;
+            }
+          }
+
+          if (
+            Math.abs(p.x - p.originX) > 0.04 ||
+            Math.abs(p.y - p.originY) > 0.04 ||
+            Math.abs(p.vx) > 0.04 ||
+            Math.abs(p.vy) > 0.04
+          ) {
+            needsAnotherFrame = true;
+          } else if (!isPointerActive) {
+            p.x = p.originX;
+            p.y = p.originY;
+            p.vx = 0;
+            p.vy = 0;
+          }
+        }
+
+        if (tintFactor > 0.02) {
+          const r = Math.round(inkRgb.r + (accentRgb.r - inkRgb.r) * tintFactor);
+          const g = Math.round(inkRgb.g + (accentRgb.g - inkRgb.g) * tintFactor);
+          const b = Math.round(inkRgb.b + (accentRgb.b - inkRgb.b) * tintFactor);
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+        } else {
+          ctx.fillStyle = "#F2F0EA";
+        }
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      return needsAnotherFrame || isPointerActive;
+    }
+
+    function loop() {
+      rafId = null;
+      if (!isFooterVisible || reducedMotionQuery.matches) return;
+
+      const keepRunning = drawFrame(false);
+      if (keepRunning) {
+        rafId = window.requestAnimationFrame(loop);
+      }
+    }
+
+    function ensureLoop() {
+      if (rafId !== null || !isFooterVisible || reducedMotionQuery.matches) {
+        return;
+      }
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    function stopLoop() {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function updatePointerFromEvent(e) {
+      if (reducedMotionQuery.matches) return;
+      const rect = canvas.getBoundingClientRect();
+      pointer.x = e.clientX - rect.left;
+      pointer.y = e.clientY - rect.top;
+      isPointerActive = true;
+      ensureLoop();
+    }
+
+    function handlePointerDown(e) {
+      updatePointerFromEvent(e);
+      if (!coarsePointerQuery.matches) return;
+
+      if (pointerResetTimer !== null) {
+        window.clearTimeout(pointerResetTimer);
+      }
+      pointerResetTimer = window.setTimeout(() => {
+        pointerResetTimer = null;
+        isPointerActive = false;
+        ensureLoop();
+      }, 120);
+    }
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!coarsePointerQuery.matches) updatePointerFromEvent(e);
+    });
+    canvas.addEventListener("pointerdown", handlePointerDown, { passive: true });
+    canvas.addEventListener("pointerleave", () => {
+      isPointerActive = false;
+      ensureLoop();
+    });
+    canvas.addEventListener("pointercancel", () => {
+      isPointerActive = false;
+      ensureLoop();
+    });
+
+    // Recalculate layout and particle anchors on resize
+    let resizeRaf = null;
+    const resizeObserver = new ResizeObserver(() => {
+      if (resizeRaf !== null) window.cancelAnimationFrame(resizeRaf);
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = null;
+        buildParticles();
+        if (isFooterVisible && isPointerActive) ensureLoop();
+      });
+    });
+    resizeObserver.observe(stageEl);
+
+    // Pause animation loop whenever the footer is off-screen
+    const visibilityObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          isFooterVisible = entry.isIntersecting;
+          if (isFooterVisible) {
+            drawFrame(reducedMotionQuery.matches);
+            if (isPointerActive) ensureLoop();
+          } else {
+            stopLoop();
+          }
+        });
+      },
+      { threshold: 0 },
+    );
+    visibilityObserver.observe(footerEl);
+
+    // Respond live to reduced-motion preference changes
+    reducedMotionQuery.addEventListener("change", () => {
+      if (reducedMotionQuery.matches) {
+        stopLoop();
+        if (pointerResetTimer !== null) {
+          window.clearTimeout(pointerResetTimer);
+          pointerResetTimer = null;
+        }
+        isPointerActive = false;
+        for (let i = 0; i < particles.length; i++) {
+          particles[i].x = particles[i].originX;
+          particles[i].y = particles[i].originY;
+          particles[i].vx = 0;
+          particles[i].vy = 0;
+        }
+        drawFrame(true);
+      } else {
+        drawFrame(false);
+      }
+    });
+
+    // Build once fonts are ready so Syne 800 metrics are accurate
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(buildParticles);
+    } else {
+      buildParticles();
+    }
+  }
+
+  // ===== 5. Prevent Floating AI Widget Overlap on Halftone Wordmark =====
+  function initAssistantFooterClearance() {
+    const assistantEl = document.getElementById("aiAssistant");
+    const stageEl = document.getElementById("halftoneStage");
+    if (!assistantEl || !stageEl) return;
+
+    let ticking = false;
+
+    function updateClearance() {
+      ticking = false;
+      const stageRect = stageEl.getBoundingClientRect();
+      const overlap = Math.max(0, window.innerHeight - stageRect.top);
+
+      if (overlap > 4) {
+        const clearance = Math.min(
+          Math.round(stageRect.height + 12),
+          Math.round(overlap + 8),
+        );
+        assistantEl.style.setProperty("--ai-footer-clearance", `${clearance}px`);
+        assistantEl.classList.add("over-footer");
+      } else {
+        assistantEl.style.setProperty("--ai-footer-clearance", "0px");
+        assistantEl.classList.remove("over-footer");
+      }
+    }
+
+    function scheduleClearance() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateClearance);
+    }
+
+    window.addEventListener("scroll", scheduleClearance, { passive: true });
+    window.addEventListener("resize", scheduleClearance, { passive: true });
+
+    const stageResizeObserver = new ResizeObserver(scheduleClearance);
+    stageResizeObserver.observe(stageEl);
+
+    updateClearance();
+    return { sync: updateClearance };
+  }
+
+  // ===== 6. Selected Projects Expandable Cards =====
+  function initProjectCards() {
+    const list = document.getElementById("projectCards");
+    if (!list) return;
+
+    const cards = Array.from(list.querySelectorAll("[data-project-card]"));
+    if (cards.length === 0) return;
+
+    let activeCard = null;
+
+    function setActiveCard(nextCard) {
+      activeCard = nextCard;
+
+      cards.forEach((card, index) => {
+        const isActive = card === activeCard;
+        const front = card.querySelector(".project-face-front");
+        const details = card.querySelector(".project-face-back");
+        const title = front
+          ? front.querySelector(".project-title")?.textContent.trim() || ""
+          : "";
+        const expandButton = front?.querySelector(".project-flip-button");
+        const collapseButton = details?.querySelector(".project-flip-button");
+
+        card.classList.toggle("is-active", isActive);
+
+        if (details) {
+          details.id = `project-details-${index + 1}`;
+          details.setAttribute("role", "region");
+          details.setAttribute("aria-label", `${title} details`);
+          details.setAttribute("aria-hidden", String(!isActive));
+          details.inert = !isActive;
+        }
+
+        if (expandButton) {
+          expandButton.textContent = isActive ? "Close details" : "Expand details";
+          expandButton.setAttribute("aria-expanded", String(isActive));
+          expandButton.setAttribute("aria-controls", `project-details-${index + 1}`);
+          expandButton.setAttribute(
+            "aria-label",
+            `${isActive ? "Collapse" : "Expand"} details for ${title}`,
+          );
+        }
+
+        if (collapseButton) {
+          collapseButton.textContent = "Collapse details";
+          collapseButton.setAttribute("aria-label", `Collapse details for ${title}`);
+        }
+      });
+    }
+
+    cards.forEach((card) => {
+      const expandButton = card.querySelector(
+        ".project-face-front .project-flip-button",
+      );
+      const collapseButton = card.querySelector(
+        ".project-face-back .project-flip-button",
+      );
+
+      if (expandButton) {
+        expandButton.addEventListener("click", () => {
+          setActiveCard(activeCard === card ? null : card);
+        });
+      }
+
+      if (collapseButton) {
+        collapseButton.addEventListener("click", () => {
+          setActiveCard(null);
+          if (expandButton) expandButton.focus();
+        });
+      }
+
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("a, button")) return;
+        setActiveCard(activeCard === card ? null : card);
+      });
+
+      card.querySelectorAll("a.project-link").forEach((link) => {
+        link.addEventListener("click", (event) => event.stopPropagation());
+      });
+    });
+
+    setActiveCard(cards.find((card) => card.classList.contains("is-active")) || cards[0]);
+  }
+
+  initProjectCards();
+
+  const actController = initScrollBackgroundChanger();
+  initHalftoneFooter();
+  const clearanceController = initAssistantFooterClearance();
+  initEmailCopy();
+  initSmoothScroll(() => {
+    if (actController && actController.sync) actController.sync();
+    if (clearanceController && clearanceController.sync) {
+      clearanceController.sync();
+    }
+  });
+
   // Scroll Reveal Observer
   const observerOptions = {
     threshold: 0.1,
@@ -20,20 +1040,44 @@ document.addEventListener("DOMContentLoaded", () => {
   const navLinks = document.getElementById("navLinks");
 
   if (navToggle && navLinks) {
+    const mobileNavQuery = window.matchMedia("(max-width: 768px)");
+
+    function setMenuExpanded(expanded) {
+      navToggle.setAttribute("aria-expanded", String(expanded));
+      navToggle.textContent = expanded ? "✕" : "☰";
+      navLinks.classList.toggle("nav-active", expanded);
+      navLinks.inert = mobileNavQuery.matches && !expanded;
+
+      if (mobileNavQuery.matches) {
+        navLinks.setAttribute("aria-hidden", String(!expanded));
+      } else {
+        navLinks.removeAttribute("aria-hidden");
+      }
+    }
+
+    setMenuExpanded(false);
+    mobileNavQuery.addEventListener("change", () => setMenuExpanded(false));
+
     navToggle.addEventListener("click", () => {
       const expanded = navToggle.getAttribute("aria-expanded") === "true";
-      navToggle.setAttribute("aria-expanded", !expanded);
-      navLinks.classList.toggle("nav-active");
-      navToggle.textContent = expanded ? "☰" : "✕";
+      setMenuExpanded(!expanded);
     });
 
     // Close mobile menu on clicking an internal link
     navLinks.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", () => {
-        navLinks.classList.remove("nav-active");
-        navToggle.setAttribute("aria-expanded", "false");
-        navToggle.textContent = "☰";
+        setMenuExpanded(false);
       });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (
+        event.key === "Escape" &&
+        navToggle.getAttribute("aria-expanded") === "true"
+      ) {
+        setMenuExpanded(false);
+        navToggle.focus();
+      }
     });
   }
 
