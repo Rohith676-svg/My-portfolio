@@ -11,6 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const skillsEl = document.getElementById("skills");
     const projectsEl = document.getElementById("projects");
     const contactEl = document.getElementById("contact");
+    const footerEl = document.getElementById("footer");
 
     const ACT_THEMES = {
       act1: {
@@ -29,7 +30,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnBg: "#0F172A",
         btnText: "#F8FAFC",
         btnHover: "#1E293B",
-        statusDot: "#16A34A",
+        statusDot: "#1D4ED8",
         pillBg: "#F1F5FB",
         pillText: "#1E293B",
         pillBorder: "#CBD8EE",
@@ -53,7 +54,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnBg: "#F8FAFC",
         btnText: "#1E3A8A",
         btnHover: "#FFFFFF",
-        statusDot: "#4ADE80",
+        statusDot: "#BFDBFE",
         pillBg: "rgba(255, 255, 255, 0.14)",
         pillText: "#FFFFFF",
         pillBorder: "rgba(255, 255, 255, 0.24)",
@@ -77,7 +78,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnBg: "#F8FAFC",
         btnText: "#0F172A",
         btnHover: "#FFFFFF",
-        statusDot: "#4ADE80",
+        statusDot: "#93C5FD",
         pillBg: "rgba(248, 250, 252, 0.08)",
         pillText: "#F8FAFC",
         pillBorder: "rgba(248, 250, 252, 0.16)",
@@ -101,7 +102,7 @@ document.addEventListener("DOMContentLoaded", () => {
         btnBg: "#0F172A",
         btnText: "#F8FAFC",
         btnHover: "#1E293B",
-        statusDot: "#16A34A",
+        statusDot: "#1D4ED8",
         pillBg: "#F1F5FB",
         pillText: "#1E293B",
         pillBorder: "#CBD8EE",
@@ -115,6 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
       skillsTop: 0,
       projectsTop: 0,
       contactTop: 0,
+      footerTop: 0,
     };
 
     function computeBoundaries() {
@@ -125,14 +127,14 @@ document.addEventListener("DOMContentLoaded", () => {
         skillsTop: getDocTop(skillsEl),
         projectsTop: getDocTop(projectsEl),
         contactTop: getDocTop(contactEl),
+        footerTop: getDocTop(footerEl),
       };
     }
 
     let activeActId = "";
 
     function applyAct(actKey) {
-      const targetKey = reducedMotionQuery.matches ? "act1" : actKey;
-      const cfg = ACT_THEMES[targetKey] || ACT_THEMES.act1;
+      const cfg = ACT_THEMES[actKey] || ACT_THEMES.act1;
       if (activeActId === cfg.id) return;
       activeActId = cfg.id;
 
@@ -165,18 +167,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function evaluateAct() {
-      if (reducedMotionQuery.matches) {
-        applyAct("act1");
-        return;
-      }
-
       const scrollY = window.scrollY;
       const vh = window.innerHeight;
-      const docH = document.documentElement.scrollHeight;
       const trigger45 = scrollY + vh * 0.45;
-      const trigger55 = scrollY + vh * 0.55;
 
-      if (trigger55 >= boundaries.contactTop || scrollY + vh >= docH - 24) {
+      const cursorTheme =
+        trigger45 >= boundaries.footerTop
+          ? "dark"
+          : trigger45 >= boundaries.contactTop
+            ? "light"
+            : trigger45 >= boundaries.projectsTop
+              ? "slate"
+              : trigger45 >= boundaries.skillsTop
+                ? "blue"
+                : "light";
+      if (root.getAttribute("data-cursor-theme") !== cursorTheme) {
+        root.setAttribute("data-cursor-theme", cursorTheme);
+      }
+
+      if (trigger45 >= boundaries.contactTop) {
         applyAct("act4");
       } else if (trigger45 >= boundaries.projectsTop) {
         applyAct("act3");
@@ -222,6 +231,150 @@ document.addEventListener("DOMContentLoaded", () => {
     });
 
     return { sync: evaluateAct };
+  }
+
+  function initCustomCursor() {
+    const root = document.documentElement;
+    const cursor = document.getElementById("customCursor");
+    const dot = document.getElementById("cursorDot");
+    const ring = document.getElementById("cursorRing");
+    if (!cursor || !dot || !ring) return;
+
+    const finePointerQuery = window.matchMedia(
+      "(hover: hover) and (pointer: fine)",
+    );
+    let enabled = false;
+    let pointerInside = false;
+    let pointerX = 0;
+    let pointerY = 0;
+    let ringX = 0;
+    let ringY = 0;
+    let ringFrame = null;
+
+    function place(element, x, y) {
+      element.style.transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
+    }
+
+    function animateRing() {
+      ringFrame = null;
+      if (!enabled || !pointerInside) return;
+
+      const dx = pointerX - ringX;
+      const dy = pointerY - ringY;
+      ringX += dx * 0.18;
+      ringY += dy * 0.18;
+      place(ring, ringX, ringY);
+
+      if (Math.abs(dx) > 0.1 || Math.abs(dy) > 0.1) {
+        ringFrame = window.requestAnimationFrame(animateRing);
+      } else {
+        ringX = pointerX;
+        ringY = pointerY;
+        place(ring, ringX, ringY);
+      }
+    }
+
+    function handlePointerMove(event) {
+      if (!enabled) return;
+
+      const entered = !pointerInside;
+      pointerInside = true;
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      cursor.classList.add("is-visible");
+      place(dot, pointerX, pointerY);
+
+      const target = event.target instanceof Element ? event.target : null;
+      ring.classList.toggle(
+        "cursor-hover",
+        Boolean(
+          target &&
+            target.closest("a, button, .project-card, [role='button']"),
+        ),
+      );
+
+      if (entered) {
+        ringX = pointerX;
+        ringY = pointerY;
+        place(ring, ringX, ringY);
+      } else if (ringFrame === null) {
+        ringFrame = window.requestAnimationFrame(animateRing);
+      }
+    }
+
+    function hideCursor() {
+      pointerInside = false;
+      cursor.classList.remove("is-visible");
+      ring.classList.remove("cursor-hover");
+      if (ringFrame !== null) {
+        window.cancelAnimationFrame(ringFrame);
+        ringFrame = null;
+      }
+    }
+
+    function handlePointerOut(event) {
+      if (!event.relatedTarget) hideCursor();
+    }
+
+    function updateEnabled() {
+      const shouldEnable =
+        finePointerQuery.matches && !reducedMotionQuery.matches;
+      if (enabled === shouldEnable) return;
+
+      enabled = shouldEnable;
+      root.classList.toggle("custom-cursor-enabled", enabled);
+      if (enabled) {
+        window.addEventListener("pointermove", handlePointerMove, {
+          passive: true,
+        });
+        window.addEventListener("pointerout", handlePointerOut, {
+          passive: true,
+        });
+        document.documentElement.addEventListener(
+          "pointerleave",
+          hideCursor,
+        );
+        window.addEventListener("blur", hideCursor);
+      } else {
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerout", handlePointerOut);
+        document.documentElement.removeEventListener(
+          "pointerleave",
+          hideCursor,
+        );
+        window.removeEventListener("blur", hideCursor);
+        hideCursor();
+      }
+    }
+
+    finePointerQuery.addEventListener("change", updateEnabled);
+    reducedMotionQuery.addEventListener("change", updateEnabled);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) hideCursor();
+    });
+    updateEnabled();
+  }
+
+  function initScrollProgress() {
+    const progressBar = document.getElementById("scrollProgress");
+    if (!progressBar) return null;
+
+    function sync() {
+      const maxScroll = Math.max(
+        1,
+        document.documentElement.scrollHeight - window.innerHeight,
+      );
+      const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+      progressBar.style.transform = `scaleX(${progress})`;
+    }
+
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    const resizeObserver = new ResizeObserver(sync);
+    resizeObserver.observe(document.body);
+    sync();
+
+    return { sync };
   }
 
   // ===== 2. Weightless Inertial Smooth Scroll (Lenis + rAF Fallback) =====
@@ -461,12 +614,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // ===== 3. One-Click Email Copy Action =====
   function initEmailCopy() {
-    const copyBtn = document.getElementById("copyEmailBtn");
-    const statusEl = document.getElementById("copyEmailStatus");
-    if (!copyBtn) return;
-
-    const labelEl = copyBtn.querySelector(".footer-email-label");
-    let resetTimer = null;
+    const copyButtons = document.querySelectorAll(".copy-email-btn");
+    if (copyButtons.length === 0) return;
 
     async function copyText(value) {
       if (navigator.clipboard && window.isSecureContext) {
@@ -480,30 +629,40 @@ document.addEventListener("DOMContentLoaded", () => {
       temp.style.opacity = "0";
       document.body.appendChild(temp);
       temp.select();
-      document.execCommand("copy");
+      const copied = document.execCommand("copy");
       document.body.removeChild(temp);
+      if (!copied) throw new Error("Clipboard copy was not available.");
     }
 
-    copyBtn.addEventListener("click", async () => {
-      const email = copyBtn.getAttribute("data-email") || "";
-      if (!email) return;
+    copyButtons.forEach((copyBtn) => {
+      let resetTimer = null;
+      const labelEl = copyBtn.querySelector(".copy-email-label");
+      const statusEl = document.getElementById(copyBtn.dataset.statusId);
 
-      try {
-        await copyText(email);
-        copyBtn.classList.add("copied");
-        if (labelEl) labelEl.textContent = "Copied ✓";
-        if (statusEl) statusEl.textContent = `Copied ${email} to clipboard`;
-      } catch {
-        if (labelEl) labelEl.textContent = email;
-        if (statusEl) statusEl.textContent = `Email address: ${email}`;
-      }
+      copyBtn.addEventListener("click", async () => {
+        const email = copyBtn.getAttribute("data-email") || "";
+        if (!email) {
+          if (statusEl) statusEl.textContent = "No email address is available.";
+          return;
+        }
 
-      if (resetTimer) window.clearTimeout(resetTimer);
-      resetTimer = window.setTimeout(() => {
-        copyBtn.classList.remove("copied");
-        if (labelEl) labelEl.textContent = "Copy Email";
-        if (statusEl) statusEl.textContent = "";
-      }, 2200);
+        try {
+          await copyText(email);
+          copyBtn.classList.add("copied");
+          if (labelEl) labelEl.textContent = "Email Copied ✓";
+          if (statusEl) statusEl.textContent = `Copied ${email} to clipboard`;
+        } catch {
+          if (labelEl) labelEl.textContent = "Copy failed";
+          if (statusEl) statusEl.textContent = `Copy failed. Email address: ${email}`;
+        }
+
+        if (resetTimer) window.clearTimeout(resetTimer);
+        resetTimer = window.setTimeout(() => {
+          copyBtn.classList.remove("copied");
+          if (labelEl) labelEl.textContent = "Copy Email";
+          if (statusEl) statusEl.textContent = "";
+        }, 2000);
+      });
     });
   }
 
@@ -523,7 +682,7 @@ document.addEventListener("DOMContentLoaded", () => {
       fontWeight: 800,
       letterSpacingEm: -0.03,
       dotSpacingDesktop: 6.5,
-      dotSpacingMobile: 9.5,
+      dotSpacingMobile: 8.5,
       baseDotRadius: 2.2,
       interactionRadiusDesktop: 120,
       interactionRadiusMobile: 72,
@@ -880,29 +1039,77 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  // ===== 5. Prevent Floating AI Widget Overlap on Halftone Wordmark =====
+  // ===== 5. Prevent Floating AI Widget Overlap on Footer Content =====
   function initAssistantFooterClearance() {
     const assistantEl = document.getElementById("aiAssistant");
     const stageEl = document.getElementById("halftoneStage");
-    if (!assistantEl || !stageEl) return;
+    const footerGrid = document.querySelector(".footer-grid");
+    const contactCard = document.querySelector(".contact-card");
+    const badgeEl = document.getElementById("aiBadge");
+    const toggleEl = document.getElementById("aiToggle");
+    if (!assistantEl || !stageEl || !footerGrid || !badgeEl || !toggleEl) return;
 
     let ticking = false;
 
     function updateClearance() {
       ticking = false;
-      const stageRect = stageEl.getBoundingClientRect();
-      const overlap = Math.max(0, window.innerHeight - stageRect.top);
+      const assistantTransform = getComputedStyle(assistantEl).transform;
+      const translateY =
+        assistantTransform === "none"
+          ? 0
+          : new DOMMatrixReadOnly(assistantTransform).m42;
+      const floatingRects = [badgeEl, toggleEl].map((element) => {
+        const rect = element.getBoundingClientRect();
+        return {
+          left: rect.left,
+          right: rect.right,
+          top: rect.top - translateY,
+          bottom: rect.bottom - translateY,
+        };
+      });
+      const footerRects = [
+        footerGrid.getBoundingClientRect(),
+        stageEl.getBoundingClientRect(),
+      ];
+      let clearance = 0;
 
-      if (overlap > 4) {
-        const clearance = Math.min(
-          Math.round(stageRect.height + 12),
-          Math.round(overlap + 8),
+      floatingRects.forEach((floatingRect) => {
+        footerRects.forEach((footerRect) => {
+          const overlaps =
+            floatingRect.left < footerRect.right &&
+            floatingRect.right > footerRect.left &&
+            floatingRect.top < footerRect.bottom &&
+            floatingRect.bottom > footerRect.top;
+          if (overlaps) {
+            clearance = Math.max(
+              clearance,
+              floatingRect.bottom - footerRect.top + 12,
+            );
+          }
+        });
+      });
+
+      if (clearance > 0) {
+        assistantEl.style.setProperty(
+          "--ai-footer-clearance",
+          `${Math.ceil(clearance)}px`,
         );
-        assistantEl.style.setProperty("--ai-footer-clearance", `${clearance}px`);
         assistantEl.classList.add("over-footer");
       } else {
         assistantEl.style.setProperty("--ai-footer-clearance", "0px");
         assistantEl.classList.remove("over-footer");
+      }
+
+      if (contactCard && !assistantEl.classList.contains("open")) {
+        const badgeRect = badgeEl.getBoundingClientRect();
+        const contactRect = contactCard.getBoundingClientRect();
+        const badgeTop = badgeRect.top - translateY - clearance;
+        const overlapsContact =
+          badgeRect.left < contactRect.right &&
+          badgeRect.right > contactRect.left &&
+          badgeTop < contactRect.bottom &&
+          badgeTop + badgeRect.height > contactRect.top;
+        assistantEl.classList.toggle("badge-over-contact", overlapsContact);
       }
     }
 
@@ -917,6 +1124,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const stageResizeObserver = new ResizeObserver(scheduleClearance);
     stageResizeObserver.observe(stageEl);
+
+    const footerVisibilityObserver = new IntersectionObserver(scheduleClearance);
+    footerVisibilityObserver.observe(footerGrid);
+    footerVisibilityObserver.observe(stageEl);
+    if (contactCard) footerVisibilityObserver.observe(contactCard);
 
     updateClearance();
     return { sync: updateClearance };
@@ -1009,11 +1221,16 @@ document.addEventListener("DOMContentLoaded", () => {
   initProjectCards();
 
   const actController = initScrollBackgroundChanger();
+  const scrollProgressController = initScrollProgress();
+  initCustomCursor();
   initHalftoneFooter();
   const clearanceController = initAssistantFooterClearance();
   initEmailCopy();
   initSmoothScroll(() => {
     if (actController && actController.sync) actController.sync();
+    if (scrollProgressController && scrollProgressController.sync) {
+      scrollProgressController.sync();
+    }
     if (clearanceController && clearanceController.sync) {
       clearanceController.sync();
     }
@@ -1100,22 +1317,22 @@ document.addEventListener("DOMContentLoaded", () => {
       tagline: "I build web applications and learn by turning ideas into working projects.",
       location: "Tirupati, India",
       education: {
-        degree: "B.Tech — Computer Science & Engineering",
+        degree: "B.Tech - Computer Science & Engineering",
         institution: "SVCE Tirupati (Sri Venkateswara College of Engineering)",
-        duration: "2024 – 2028",
+        duration: "2024-2028",
         year: "3rd year"
       },
       skills: {
-        frontend: ["HTML5", "CSS3", "JavaScript", "Tailwind CSS"],
-        backend: ["Node.js"],
-        programming: ["Java"],
-        tools: ["Git", "GitHub"]
+        frontend: ["HTML5", "CSS3", "Tailwind CSS", "JavaScript", "React"],
+        backend: ["Node.js", "Express", "MongoDB", "REST APIs", "SQL / MySQL"],
+        programming: ["Java", "C", "Python"],
+        tools: ["Git", "GitHub", "Figma", "Linux"]
       },
       currently: {
-        learning: "JavaScript + Node.js",
-        building: "Web apps & personal projects",
-        exploring: "Full-stack development",
-        improving: "Problem solving & fundamentals"
+        building: "Full-stack apps (Node.js, Express, MongoDB)",
+        architecting: "Modular REST APIs & session auth",
+        practicing: "Data Structures & Algorithms in Java",
+        targeting: "Software Engineering Internships"
       },
       projects: [
         {
@@ -1151,12 +1368,28 @@ document.addEventListener("DOMContentLoaded", () => {
           category: "Web Development",
           description: "A collection of modern, pixel-perfect, and fully responsive website landing pages built with HTML, CSS, and Tailwind CSS.",
           tech: "HTML, CSS, Tailwind CSS",
-          link: "https://github.com/Rohith676-svg/Landing-pages"
+          link: "https://github.com/Rohith676-svg"
+        },
+        {
+          name: "R&J: Classic Wears",
+          aliases: ["R&J", "Classic Wears"],
+          category: "Full-Stack E-Commerce",
+          description: "Modular classic-wears e-commerce web application featuring a two-view editorial storefront, custom sign-up/sign-in authentication with HttpOnly session cookies, and streamlined WhatsApp order confirmation redirection.",
+          tech: "Node.js, Express, MongoDB, JavaScript, CSS3",
+          link: "https://github.com/Rohith676-svg"
+        },
+        {
+          name: "DIGSYNC",
+          category: "Municipal Coordination",
+          description: "B2G municipal road-excavation coordination platform designed to prevent redundant street digging by synchronizing utility schedules, approvals, and civic infrastructure timelines across departments.",
+          tech: "Product Architecture, UI/UX, Full-Stack Concept",
+          link: "https://github.com/Rohith676-svg"
         }
       ],
       social: {
         github: "https://github.com/Rohith676-svg",
-        linkedin: "https://www.linkedin.com/in/rohith-joseph6"
+        linkedin: "https://www.linkedin.com/in/rohith-joseph6",
+        email: "jrohith210@gmail.com"
       }
     };
 
@@ -1169,9 +1402,25 @@ document.addEventListener("DOMContentLoaded", () => {
         return `Hey there! 👋 I'm Rohith's Assistant. I can tell you about Joseph Rohith's <strong>skills</strong>, <strong>projects</strong>, <strong>education</strong>, or <strong>contact info</strong>. What would you like to know?`;
       }
 
+      const projectMatch = knowledge.projects.find((project) => {
+        const names = [project.name].concat(project.aliases || []);
+        return names.some((name) => {
+          const normalized = name.toLowerCase();
+          return (
+            q.includes(normalized) ||
+            q.includes(normalized.replace(/\s+/g, ""))
+          );
+        });
+      });
+      const asksAboutProjects =
+        Boolean(projectMatch) || /\bprojects?\b|portfolio/.test(q);
+
       // Who is / about
-      if (/who\s*(is|are|'s)|about\s*(him|rohith|joseph)|tell\s*me\s*about|introduce|background/.test(q)) {
-        return `<strong>${knowledge.name}</strong> is a ${knowledge.education.year} Computer Science Engineering student based in ${knowledge.location}. ${knowledge.tagline}<p>He's currently learning <strong>${knowledge.currently.learning}</strong> and exploring <strong>${knowledge.currently.exploring}</strong>. His approach is to learn by building real projects and solving practical problems.</p>`;
+      if (
+        /who\s*(is|are|'s)|about\s*(him|rohith|joseph)|tell\s*me\s*about|introduce|background/.test(q) &&
+        !asksAboutProjects
+      ) {
+        return `<strong>${knowledge.name}</strong> is a ${knowledge.education.year} Computer Science Engineering student based in ${knowledge.location}. ${knowledge.tagline}<p>He's building <strong>${knowledge.currently.building}</strong> and architecting <strong>${knowledge.currently.architecting}</strong>. His approach is to learn by building real projects and solving practical problems.</p>`;
       }
 
       // Skills
@@ -1180,64 +1429,65 @@ document.addEventListener("DOMContentLoaded", () => {
         const be = knowledge.skills.backend.join(", ");
         const prog = knowledge.skills.programming.join(", ");
         const tools = knowledge.skills.tools.join(", ");
-        return `Here are Rohith's skills:<p>🎨 <strong>Frontend:</strong> ${fe}</p><p>⚙️ <strong>Backend:</strong> ${be}</p><p>💻 <strong>Programming:</strong> ${prog}</p><p>🛠️ <strong>Tools:</strong> ${tools}</p><p>He's currently deepening his expertise in <strong>JavaScript</strong> and <strong>Node.js</strong>.</p>`;
+        return `Here are Rohith's skills:<p>🎨 <strong>Frontend:</strong> ${fe}</p><p>⚙️ <strong>Backend:</strong> ${be}</p><p>💻 <strong>Programming:</strong> ${prog}</p><p>🛠️ <strong>Tools:</strong> ${tools}</p><p>He's deepening backend architecture with <strong>Express and MongoDB</strong>, authentication security, and algorithmic problem solving in Java.</p>`;
       }
 
       // Projects (general)
-      if (/project|work|portfolio|built|build|creat|made|repositor|repo/.test(q)) {
-        let list = knowledge.projects.map((p, i) =>
-          `<strong>${i+1}. ${p.name}</strong> (${p.category}) — ${p.description}`
-        ).join("<p>");
-        return `Rohith has built <strong>${knowledge.projects.length} notable projects</strong>:<p>${list}</p><p>You can ask me about any specific project for more details!</p>`;
+      if (
+        /project|work|portfolio|built|build|creat|made|repositor|repo/.test(q) &&
+        !projectMatch
+      ) {
+        const list = knowledge.projects
+          .map(
+            (project, index) =>
+              `<strong>${index + 1}. ${project.name}</strong> (${project.category}): ${project.description}`,
+          )
+          .join("<p>");
+        return `Rohith has built <strong>${knowledge.projects.length} notable projects</strong>:<p>${list}</p><p>His current stack includes React, Express, and MongoDB. You can ask me about any project for more details.</p>`;
       }
 
-      // Specific project by name
-      const projectMatch = knowledge.projects.find(p =>
-        q.includes(p.name.toLowerCase()) ||
-        q.includes(p.name.toLowerCase().replace(/\s+/g, ""))
-      );
       if (projectMatch) {
-        return `<strong>${projectMatch.name}</strong> — <em>${projectMatch.category}</em><p>${projectMatch.description}</p><p>🔧 <strong>Tech:</strong> ${projectMatch.tech}</p><p>🔗 <a href="${projectMatch.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${projectMatch.name}</strong>: <em>${projectMatch.category}</em><p>${projectMatch.description}</p><p>🔧 <strong>Tech:</strong> ${projectMatch.tech}</p><p>🔗 <a href="${projectMatch.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // Course explorer
       if (/course/.test(q)) {
         const p = knowledge.projects[0];
-        return `<strong>${p.name}</strong> — <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${p.name}</strong>: <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // Gesture / spatial
       if (/gesture|spatial/.test(q)) {
         const p = knowledge.projects[1];
-        return `<strong>${p.name}</strong> — <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${p.name}</strong>: <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // Notes
       if (/note/.test(q)) {
         const p = knowledge.projects[2];
-        return `<strong>${p.name}</strong> — <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${p.name}</strong>: <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // ASCII
       if (/ascii/.test(q)) {
         const p = knowledge.projects[3];
-        return `<strong>${p.name}</strong> — <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${p.name}</strong>: <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // Landing pages
       if (/landing/.test(q)) {
         const p = knowledge.projects[4];
-        return `<strong>${p.name}</strong> — <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
+        return `<strong>${p.name}</strong>: <em>${p.category}</em><p>${p.description}</p><p>🔗 <a href="${p.link}" target="_blank" rel="noopener noreferrer">View on GitHub ↗</a></p>`;
       }
 
       // Education
       if (/educat|college|university|school|degree|study|btech|b\.tech|student|svce|tirupati|academic/.test(q)) {
-        return `🎓 <strong>${knowledge.education.degree}</strong><p>🏫 ${knowledge.education.institution}</p><p>📅 ${knowledge.education.duration} (currently in ${knowledge.education.year})</p>`;
+        return `🎓 <strong>${knowledge.education.degree}</strong><p>🏫 ${knowledge.education.institution}</p><p>📅 ${knowledge.education.duration} (currently in ${knowledge.education.year})</p><p>He is strengthening React, Express, and MongoDB while building projects such as R&amp;J: Classic Wears and DIGSYNC.</p>`;
       }
 
       // Contact
       if (/contact|reach|connect|email|message|hire|talk|get\s*in\s*touch|linkedin|github|social/.test(q)) {
-        return `You can connect with Rohith through:<p>🔗 <a href="${knowledge.social.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn — rohith-joseph6 ↗</a></p><p>💻 <a href="${knowledge.social.github}" target="_blank" rel="noopener noreferrer">GitHub — Rohith676-svg ↗</a></p><p>He's open to web projects, collaborations, and learning opportunities!</p>`;
+        return `You can connect with Rohith through:<p>✉️ <a href="mailto:${knowledge.social.email}">${knowledge.social.email}</a></p><p>🔗 <a href="${knowledge.social.linkedin}" target="_blank" rel="noopener noreferrer">LinkedIn: rohith-joseph6 ↗</a></p><p>💻 <a href="${knowledge.social.github}" target="_blank" rel="noopener noreferrer">GitHub: Rohith676-svg ↗</a></p><p>He's open to software engineering internships and collaborations. His current stack includes React, Express, and MongoDB, and his projects include R&amp;J: Classic Wears and DIGSYNC.</p>`;
       }
 
       // Location
@@ -1247,12 +1497,12 @@ document.addEventListener("DOMContentLoaded", () => {
 
       // What is he doing / currently
       if (/currently|doing|working\s*on|focus|right\s*now|nowadays/.test(q)) {
-        return `Here's what Rohith is up to right now:<p>📚 <strong>Learning:</strong> ${knowledge.currently.learning}</p><p>🔨 <strong>Building:</strong> ${knowledge.currently.building}</p><p>🔭 <strong>Exploring:</strong> ${knowledge.currently.exploring}</p><p>🧠 <strong>Improving:</strong> ${knowledge.currently.improving}</p>`;
+        return `Here's what Rohith is focused on right now:<p>🔨 <strong>Building:</strong> ${knowledge.currently.building}</p><p>🧩 <strong>Architecting:</strong> ${knowledge.currently.architecting}</p><p>📚 <strong>Practicing:</strong> ${knowledge.currently.practicing}</p><p>🎯 <strong>Targeting:</strong> ${knowledge.currently.targeting}</p>`;
       }
 
       // Experience / fullstack
       if (/experience|fullstack|full-stack|full\s*stack|career|journey|background/.test(q)) {
-        return `Rohith's development journey began with <strong>frontend web development</strong>, where he discovered a passion for building clean, intuitive user interfaces.<p>He's now strengthening his foundation in core JavaScript and diving into backend development with <strong>Node.js</strong> to grow into a well-rounded <strong>full-stack developer</strong>.</p><p>His approach: learn by <strong>building projects</strong> and solving practical problems.</p>`;
+        return `Rohith's development journey began with <strong>frontend web development</strong>, where he discovered a passion for building clean, intuitive user interfaces.<p>He's now building backend applications with <strong>Node.js, Express, and MongoDB</strong> to grow into a well-rounded <strong>full-stack developer</strong>.</p><p>His approach: learn by <strong>building projects</strong> and solving practical problems.</p>`;
       }
 
       // Thank you
@@ -1266,14 +1516,17 @@ document.addEventListener("DOMContentLoaded", () => {
       }
 
       // Fallback
-      return `I'm not sure about that one! 🤔 I can help you with:<p>• <strong>Skills</strong> — what technologies Rohith knows</p><p>• <strong>Projects</strong> — what he has built</p><p>• <strong>Education</strong> — his academic background</p><p>• <strong>Contact</strong> — how to reach him</p><p>Try asking about any of these!</p>`;
+      return `I'm not sure about that one! 🤔 I can help you with:<p>• <strong>Skills:</strong> technologies Rohith knows</p><p>• <strong>Projects:</strong> what he has built</p><p>• <strong>Education:</strong> his academic background</p><p>• <strong>Contact:</strong> how to reach him</p><p>Try asking about any of these!</p>`;
     }
 
     // Utility: add message bubble
     function addMessage(html, sender) {
       const msgDiv = document.createElement("div");
       msgDiv.className = `ai-msg ai-msg-${sender}`;
-      msgDiv.innerHTML = `<p>${html}</p>`;
+      const paragraph = document.createElement("p");
+      if (sender === "user") paragraph.textContent = html;
+      else paragraph.innerHTML = html;
+      msgDiv.appendChild(paragraph);
       aiMessages.appendChild(msgDiv);
       aiMessages.scrollTop = aiMessages.scrollHeight;
     }
@@ -1338,6 +1591,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const openAssistant = () => {
       aiWidget.classList.add("open");
       aiPanel.setAttribute("aria-hidden", "false");
+      aiPanel.inert = false;
       setTimeout(() => aiInput.focus(), 350);
     };
 
@@ -1356,6 +1610,13 @@ document.addEventListener("DOMContentLoaded", () => {
     aiCloseBtn.addEventListener("click", () => {
       aiWidget.classList.remove("open");
       aiPanel.setAttribute("aria-hidden", "true");
+      aiPanel.inert = true;
+      aiToggleBtn.focus();
+      setTimeout(() => {
+        if (clearanceController && clearanceController.sync) {
+          clearanceController.sync();
+        }
+      }, 400);
     });
 
     // Close on Escape
@@ -1363,6 +1624,13 @@ document.addEventListener("DOMContentLoaded", () => {
       if (e.key === "Escape" && aiWidget.classList.contains("open")) {
         aiWidget.classList.remove("open");
         aiPanel.setAttribute("aria-hidden", "true");
+        aiPanel.inert = true;
+        aiToggleBtn.focus();
+        setTimeout(() => {
+          if (clearanceController && clearanceController.sync) {
+            clearanceController.sync();
+          }
+        }, 400);
       }
     });
   }

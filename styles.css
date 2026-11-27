@@ -22,6 +22,10 @@
   --btn-primary-bg: #0F172A;
   --btn-primary-text: #F8FAFC;
   --btn-primary-hover: #1E293B;
+  --cursor-ink: #0F172A;
+  --cursor-ring: #0F172A;
+  --cursor-accent: #1D4ED8;
+  --cursor-fill: rgba(29, 78, 216, 0.12);
 
   /* Compatibility aliases */
   --bg-surface: var(--bg-color);
@@ -40,6 +44,27 @@
   --font-display: "Syne", sans-serif;
   --font-serif: "Instrument Serif", Georgia, serif;
   --container-max: 1100px;
+}
+
+html[data-cursor-theme="blue"] {
+  --cursor-ink: #F8FAFC;
+  --cursor-ring: #F8FAFC;
+  --cursor-accent: #93C5FD;
+  --cursor-fill: rgba(147, 197, 253, 0.12);
+}
+
+html[data-cursor-theme="slate"] {
+  --cursor-ink: #F8FAFC;
+  --cursor-ring: #F8FAFC;
+  --cursor-accent: #60A5FA;
+  --cursor-fill: rgba(96, 165, 250, 0.12);
+}
+
+html[data-cursor-theme="dark"] {
+  --cursor-ink: #F2F0EA;
+  --cursor-ring: #F2F0EA;
+  --cursor-accent: #93C5FD;
+  --cursor-fill: rgba(147, 197, 253, 0.12);
 }
 
 /* AI Assistant Light & Midnight-Slate Contrast Tokens */
@@ -79,7 +104,7 @@ html[data-theme="light"] {
   --ai-close-hover-bg: rgba(15, 23, 42, 0.06);
   --ai-send-bg: #0f172a;
   --ai-send-text: #f8fafc;
-  --ai-status-color: #15803d;
+  --ai-status-color: #1d4ed8;
 }
 
 html[data-theme="dark"] {
@@ -120,7 +145,7 @@ html[data-theme="dark"] {
   --ai-close-hover-bg: rgba(255, 255, 255, 0.08);
   --ai-send-bg: #f8fafc;
   --ai-send-text: #0f172a;
-  --ai-status-color: #4ade80;
+  --ai-status-color: #93c5fd;
 }
 
 * {
@@ -201,6 +226,96 @@ button:focus-visible {
   }
 }
 
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 10001;
+  width: 100%;
+  height: 2px;
+  background: var(--cursor-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  pointer-events: none;
+  transition:
+    transform 90ms linear,
+    background-color 200ms ease;
+}
+
+.custom-cursor {
+  position: fixed;
+  inset: 0;
+  z-index: 10002;
+  display: none;
+  pointer-events: none;
+}
+
+.custom-cursor-dot,
+.custom-cursor-ring {
+  position: fixed;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  transition: opacity 120ms ease;
+}
+
+.custom-cursor-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--cursor-ink);
+  transform: translate3d(-100px, -100px, 0);
+}
+
+.custom-cursor-ring {
+  width: 30px;
+  height: 30px;
+  border: 1.25px solid var(--cursor-ring);
+  background: transparent;
+  transform: translate3d(-100px, -100px, 0);
+  transition:
+    width 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    opacity 120ms ease;
+}
+
+.custom-cursor.is-visible .custom-cursor-dot,
+.custom-cursor.is-visible .custom-cursor-ring {
+  opacity: 1;
+}
+
+.custom-cursor-ring.cursor-hover {
+  width: 44px;
+  height: 44px;
+  border-color: var(--cursor-accent);
+  background: var(--cursor-fill);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  html.custom-cursor-enabled,
+  html.custom-cursor-enabled * {
+    cursor: none !important;
+  }
+
+  html.custom-cursor-enabled .custom-cursor {
+    display: block;
+  }
+}
+
+@media (hover: none), (pointer: coarse), (prefers-reduced-motion: reduce) {
+  #customCursor {
+    display: none !important;
+  }
+
+  .scroll-progress {
+    transition: none;
+  }
+}
+
 /* Typography */
 h1,
 h2,
@@ -234,7 +349,7 @@ a {
 
 section {
   width: 100%;
-  padding: 5.5rem 0;
+  padding: clamp(4.5rem, 8vw, 7.5rem) 0;
   background: transparent;
 }
 
@@ -308,7 +423,7 @@ nav {
 
 /* Hero Section */
 #hero {
-  padding: 10rem 0 5rem 0;
+  padding: 7rem 0 4.5rem;
 }
 
 .hero-grid {
@@ -366,26 +481,19 @@ nav {
   width: 100%;
   max-width: 360px;
   margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: #f8fafc;
+  box-shadow: var(--card-shadow);
 }
 
 .image-wrapper img {
   width: 100%;
   height: 420px;
   object-fit: cover;
-  border-radius: 12px;
-  filter: grayscale(20%) contrast(105%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: var(--card-shadow);
-  transition:
-    filter 0.4s ease,
-    transform 0.4s ease,
-    border-color 0.45s ease;
+  object-position: center 44%;
   display: block;
-}
-
-.image-wrapper img:hover {
-  filter: grayscale(0%);
-  transform: scale(1.02);
 }
 
 /* Buttons */
@@ -397,6 +505,7 @@ nav {
 }
 
 .btn {
+  border: 1px solid transparent;
   padding: 0.75rem 1.5rem;
   border-radius: 6px;
   font-size: 0.88rem;
@@ -405,6 +514,9 @@ nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  cursor: pointer;
 }
 
 .btn-primary {
@@ -427,6 +539,14 @@ nav {
   border-color: var(--border-hover);
   background: var(--card-surface);
   transform: translateY(-2px);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.contact-actions {
+  justify-content: center;
 }
 
 /* Common Section Titles */
@@ -475,6 +595,14 @@ nav {
 .about-text p strong {
   color: var(--text-main);
   font-weight: 500;
+}
+
+.currently-heading {
+  margin-bottom: 1rem;
+  color: var(--text-muted);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
 }
 
 .currently-grid {
@@ -1059,6 +1187,10 @@ footer,
   color: #60A5FA;
 }
 
+.copy-email-btn.copied {
+  color: #FFFFFF;
+}
+
 .halftone-stage {
   position: relative;
   z-index: 1;
@@ -1097,7 +1229,7 @@ footer,
   }
 
   .image-wrapper {
-    max-width: 100%;
+    max-width: 360px;
   }
 
   .image-wrapper img {
@@ -1112,11 +1244,11 @@ footer,
 
 @media (max-width: 768px) {
   section {
-    padding: 3.5rem 0;
+    padding: clamp(4rem, 10vw, 5.5rem) 0;
   }
 
   #hero {
-    padding: 7.25rem 0 2.75rem;
+    padding: 7rem 0 3rem;
   }
 
   .hero-grid {
@@ -1450,6 +1582,12 @@ footer,
   box-shadow:
     0 10px 28px rgba(0, 0, 0, 0.48),
     0 2px 8px rgba(0, 0, 0, 0.32);
+}
+
+.ai-assistant.badge-over-contact:not(.open) .ai-badge {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Animated Doubts Callout Badge */
